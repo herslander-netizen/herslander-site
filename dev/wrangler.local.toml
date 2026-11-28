@@ -1,0 +1,11 @@
+name = "herslander-admin-local"
+pages_build_output_dir = ".."
+compatibility_date = "2026-11-01"
+[[d1_databases]]
+binding = "DB"
+database_name = "herslander-admin-local"
+database_id = "00000000-0000-0000-0000-000000000001"
+migrations_dir = "../migrations"
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "herslander-admin-local-legacy"

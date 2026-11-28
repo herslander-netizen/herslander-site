@@ -6,7 +6,25 @@ import { PROJECT_ID_RE, validateProject } from "./validation.js";
 import { MAX_MEDIA_BYTES, MEDIA_KEY_RE, randomMediaKey, sniffImageType, typeForKey } from "./media.js";
 
 const PREFIX = "/api/admin";
-const MAX_MULTIPART_BYTES = MAX_MEDIA_BYTES + 64 * 1024;
+async function readMultipart(request, maxBytes) {
+  if (!request.body) throw new HttpError(400, "INVALID_MULTIPART", "Arquivo não recebido.");
+  const reader = request.body.getReader();
+  const bytes = new Uint8Array(maxBytes);
+  let offset = 0;
+  try {
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      if (offset + value.length > bytes.length) {
+        void reader.cancel().catch(() => {});
+        throw new HttpError(413, "PAYLOAD_TOO_LARGE", "A imagem excede o limite permitido.");
+      }
+      bytes.set(value, offset);
+      offset += value.length;
+    }
+  } finally { reader.releaseLock(); }
+  return new Response(bytes.subarray(0, offset), { headers: { "content-type": request.headers.get("content-type") } }).formData();
+}
 
 const notFound = (message = "Recurso não encontrado.") => new HttpError(404, "NOT_FOUND", message);
 const methodNotAllowed = (allow) => new HttpError(405, "METHOD_NOT_ALLOWED", "Método não permitido.", undefined, { allow });
@@ -79,19 +97,21 @@ async function requestPublication(request, deps, id, actor) {
 async function uploadMedia(request, deps, actor) {
   const contentType = (request.headers.get("content-type") || "").toLowerCase();
   if (!contentType.startsWith("multipart/form-data")) throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Envie a imagem como multipart/form-data.");
+  const maxBytes = deps.maxMedia ?? MAX_MEDIA_BYTES;
+  const maxMultipart = maxBytes + 16 * 1024;
   const declared = Number(request.headers.get("content-length") || 0);
-  if (declared > MAX_MULTIPART_BYTES) throw new HttpError(413, "PAYLOAD_TOO_LARGE", "A imagem deve ter no máximo 12 MB.");
+  if (declared > maxMultipart) throw new HttpError(413, "PAYLOAD_TOO_LARGE", "A imagem excede o limite permitido.");
 
   let form;
-  try { form = await request.formData(); } catch { throw new HttpError(400, "INVALID_MULTIPART", "Não foi possível ler o arquivo enviado."); }
+  try { form = await readMultipart(request, maxMultipart); } catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(400, "INVALID_MULTIPART", "Não foi possível ler o arquivo enviado."); }
   const file = form.get("file");
   if (!file || typeof file === "string") throw validationError({ file: "Selecione uma imagem." });
   if (file.size <= 0) throw validationError({ file: "O arquivo está vazio." });
-  if (file.size > MAX_MEDIA_BYTES) throw new HttpError(413, "PAYLOAD_TOO_LARGE", "A imagem deve ter no máximo 12 MB.");
+  if (file.size > maxBytes) throw new HttpError(413, "PAYLOAD_TOO_LARGE", "A imagem excede o limite permitido.");
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = sniffImageType(bytes);
-  if (!type) throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Escolha uma imagem JPG, PNG, WebP ou AVIF.");
+  if (!type || (deps.acceptedMedia && !deps.acceptedMedia.has(type))) throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "O formato desta imagem não é aceito.");
 
   const key = randomMediaKey(type);
   await deps.media.put(key, bytes, { contentType: type, uploadedBy: actor });
@@ -110,7 +130,7 @@ async function serveMedia(deps, rawKey) {
       ...SECURITY_HEADERS,
       // Tipo derivado da extensão gerada pelo servidor (já validada por magic bytes no upload).
       "content-type": typeForKey(key),
-      "cache-control": "private, max-age=300",
+      "cache-control": "private, no-store",
       "content-disposition": "inline",
       "content-security-policy": "default-src 'none'; sandbox",
       "cross-origin-resource-policy": "same-origin",
@@ -125,7 +145,7 @@ export async function handleAdminRequest(request, env, deps) {
     if (url.pathname !== PREFIX && !url.pathname.startsWith(`${PREFIX}/`)) throw notFound();
 
     // Autenticação antes de qualquer roteamento: nada em /api/admin/* responde sem sessão válida.
-    const identity = await requireAdmin(request, env, { fetchImpl: ctx.fetchImpl, nowMs: ctx.nowMs });
+    const identity = await (ctx.authenticate ?? requireAdmin)(request, env, { fetchImpl: ctx.fetchImpl, nowMs: ctx.nowMs });
     const parts = url.pathname.slice(PREFIX.length).split("/").filter(Boolean);
     const method = request.method.toUpperCase();
 
