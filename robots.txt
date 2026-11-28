@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://herslander.com/sitemap.xml
+Sitemap: https://herslander-site.pages.dev/sitemap.xml
