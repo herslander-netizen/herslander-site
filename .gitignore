@@ -16,3 +16,8 @@ dist/
 
 .DS_Store
 Thumbs.db
+
+# Cloudflare Wrangler (estado local de D1/R2 e variáveis de dev)
+.wrangler/
+.dev.vars
+.dev.vars.*
