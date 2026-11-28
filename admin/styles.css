@@ -3,8 +3,8 @@
 @font-face{font-family:Geist Mono;src:url('../assets/fonts/GeistMono-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
 
 .admin-shell{
-  --admin-ink:#14151b;--admin-paper:#f4f1ee;--admin-line:#d6d0cc;--admin-muted:#687080;
-  --admin-blue:#0b63a4;--admin-orange:#f19759;--admin-soft:#e6e0dd;--admin-error:#a32f23;
+  --admin-ink:#2E3339;--admin-paper:#f4f1ee;--admin-line:#d6d0cc;--admin-muted:#687080;
+  --admin-blue:#0b63a4;--admin-orange:#F59E63;--admin-soft:#e6e0dd;--admin-error:#a32f23;
   min-height:100vh;background:var(--admin-paper);color:var(--admin-ink);font:400 16px/1.5 Geist,system-ui,sans-serif;
 }
 .admin-shell *{box-sizing:border-box}
@@ -89,3 +89,6 @@
 
 /* Edição visual de galeria, sem afetar a folha de estilo do portfólio. */
 .admin-gallery{grid-column:1/-1;display:grid;gap:14px;min-width:0}.admin-gallery__item{min-width:0;margin:0;padding:14px;border:1px solid var(--admin-line)}.admin-gallery__item legend{padding-inline:6px;font-weight:700}.admin-gallery__fields{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.admin-gallery__fields>:last-child{grid-column:1/-1}.admin-gallery__actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.admin-gallery button{min-height:44px;padding:8px 12px;border:1px solid var(--admin-line);background:var(--admin-bg,#faf8f4);color:var(--admin-ink,#2E3339)}.admin-gallery button:disabled{opacity:.5}.admin-gallery>button{justify-self:start}.admin-gallery button:focus-visible{outline:2px solid #2E3339;outline-offset:2px}@media(max-width:520px){.admin-gallery__fields{grid-template-columns:minmax(0,1fr)}}
+
+body:has(.admin-shell){margin:0}.admin-overview{color:var(--admin-muted);font-size:12px;margin:0 0 12px}.admin-gallery__fields input[type=checkbox]{width:20px;height:20px}.admin-gallery__fields input[type=file]{padding:8px;max-width:100%;font-size:14px}.admin-filter button,.admin-tabs button,.admin-block__actions button{min-height:44px}.admin-gallery__fields>:last-child{min-width:0}
+@media(max-width:900px){.admin-layout,.admin-block-list{grid-template-columns:minmax(0,1fr)}.admin-sidebar,.admin-block,.admin-panel{min-width:0}} @media(max-width:620px){.admin-editor__actions,.admin-block__body{grid-template-columns:minmax(0,1fr)}.admin-tabs{flex-wrap:wrap}.admin-gallery__fields .admin-field{min-width:0}}

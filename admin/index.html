@@ -17,7 +17,7 @@
         <span>Herslander Jorge</span><span aria-hidden="true">✱</span>
       </a>
       <div class="admin-topbar__meta">
-        <span class="admin-mode"><span aria-hidden="true"></span> Ambiente demonstrativo</span>
+        <span class="admin-mode" data-admin-mode><span aria-hidden="true"></span> Ambiente demonstrativo</span>
         <span class="admin-save-state" data-save-state role="status" aria-live="polite">Tudo salvo</span>
       </div>
     </header>
@@ -35,9 +35,11 @@
           <span>Buscar projetos</span>
           <input type="search" data-project-search placeholder="Título ou categoria" autocomplete="off">
         </label>
+        <p class="admin-overview" data-project-overview aria-live="polite"></p>
         <div class="admin-filter" role="group" aria-label="Filtrar projetos">
           <button type="button" data-filter="all" aria-pressed="true">Todos</button>
           <button type="button" data-filter="draft" aria-pressed="false">Rascunhos</button>
+          <button type="button" data-filter="review_requested" aria-pressed="false">Em revisão</button>
           <button type="button" data-filter="published" aria-pressed="false">Publicados</button>
         </div>
         <div class="admin-list-state" data-list-state role="status" aria-live="polite">Carregando projetos…</div>
@@ -121,7 +123,7 @@
                 <div class="admin-field">
                   <label for="cover-file">Pré-visualizar imagem</label>
                   <input id="cover-file" name="coverFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif">
-                  <p class="admin-field__help">JPG, PNG, WebP ou AVIF, até 12 MB. Nesta demonstração o arquivo fica apenas nesta sessão.</p>
+                  <p class="admin-field__help">JPG, PNG, WebP ou AVIF, até 12 MB.</p>
                   <p class="admin-field__error" data-error="coverFile"></p>
                 </div>
                 <div class="admin-field">

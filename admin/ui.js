@@ -81,6 +81,7 @@
 
   const uid = (prefix = 'item') => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
   const statusLabel = (status) => status === 'published' ? 'Publicado' : status === 'review_requested' ? 'Em revisão' : 'Rascunho';
+  if (!api.isDemo) $('[data-admin-mode]').lastChild.textContent = ' Acesso restrito';
   const blockLabel = (type) => ({ heading: 'Título', paragraph: 'Texto', image: 'Imagem', gallery: 'Galeria', embed: 'Vídeo incorporado' }[type] || 'Bloco');
   const slugify = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const formatDate = (value) => value ? new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' }).format(new Date(value)) : 'agora';
@@ -160,6 +161,9 @@
       const haystack = `${project.title} ${project.tags.join(' ')}`.toLocaleLowerCase('pt-BR');
       return matchesFilter && haystack.includes(query);
     });
+    const counts = { draft: 0, review_requested: 0, published: 0 };
+    for (const p of state.projects) if (Object.hasOwn(counts, p.status)) counts[p.status]++;
+    $('[data-project-overview]').textContent = counts.draft + ' em rascunho · ' + counts.review_requested + ' em revisão · ' + counts.published + ' publicados';
     els.list.replaceChildren();
     els.listState.textContent = projects.length ? '' : state.projects.length ? 'Nenhum projeto corresponde aos filtros.' : 'Nenhum projeto ainda. Crie o primeiro rascunho.';
     projects.forEach((project) => {
@@ -189,6 +193,7 @@
   }
 
   async function selectProject(id) {
+    if (state.busy) return;
     if (state.dirty && !window.confirm('Há alterações não salvas. Deseja descartá-las e abrir outro projeto?')) return;
     els.listState.textContent = 'Carregando projeto…';
     const result = await api.getProject(id);
@@ -198,6 +203,7 @@
   }
 
   function createProject() {
+    if (state.busy) return;
     if (state.dirty && !window.confirm('Há alterações não salvas. Deseja descartá-las e criar outro projeto?')) return;
     state.project = blankProject(); populateEditor(); renderList();
     $('[name=title]', els.editor).focus();
@@ -281,6 +287,13 @@
       const decorative = makeField('Imagem apenas decorativa', 'decorative', '', { type: 'checkbox' });
       decorative.querySelector('input').checked = Boolean(image.decorative);
       fields.append(decorative);
+      if (typeof api.uploadMedia === 'function') {
+        const upload = makeField('Enviar foto', 'galleryFile', '', {type:'file'});
+        const input = upload.querySelector('input');
+        input.removeAttribute('data-block-field'); input.dataset.galleryUpload = '';
+        input.accept = 'image/jpeg,image/png,image/webp,image/avif';
+        fields.append(upload);
+      }
       const actions = document.createElement('div'); actions.className = 'admin-gallery__actions';
       const up = galleryButton('Subir', 'up', index); up.disabled = index === 0;
       const down = galleryButton('Descer', 'down', index); down.disabled = index === block.images.length - 1;
@@ -319,7 +332,7 @@
     const block = state.project.blocks.find((candidate) => candidate.id === item.dataset.blockId);
     if (!block) return;
     if (block.type === 'gallery') {
-      $('[data-gallery-row]', item).forEach((row, index) => {
+      $$('[data-gallery-row]', item).forEach((row, index) => {
         const image = block.images[index];
         if (!image) return;
         for (const name of ['src', 'alt', 'caption']) {
@@ -337,6 +350,7 @@
   }
 
   function addBlock(type) {
+    if (state.busy || !state.project) return;
     const base = { id: uid(type), type };
     const block = type === 'heading' ? { ...base, level: 2, text: '' }
       : type === 'paragraph' ? { ...base, text: '' }
@@ -422,6 +436,12 @@
     try {
       const result = await api.requestPublication(state.project.id);
       if (!result.ok) { showFieldErrors(result.fields); showAlert(errorMessage(result)); setSaveState('error', 'Solicitação não enviada'); return; }
+      if (result.project?.id === state.project?.id) {
+        state.project = clone(result.project);
+        const i = state.projects.findIndex((item) => item.id === state.project.id);
+        if (i >= 0) state.projects[i] = clone(state.project);
+        renderList(); populateEditor();
+      } else { await loadProjects(); }
       showAlert(result.message || 'Projeto enviado para revisão.', 'success'); setSaveState('saved', 'Solicitação enviada');
     } catch (_error) { showAlert('Não foi possível enviar a solicitação. Tente novamente.'); setSaveState('error', 'Solicitação não enviada'); }
     finally { state.busy = false; $('[data-publish]').disabled = false; }
@@ -452,6 +472,27 @@
     renderPreview(); setDirty();
   });
   els.editor.addEventListener('change', (event) => {
+    if (event.target.matches('[data-gallery-upload]')) {
+      const input = event.target, file = input.files?.[0];
+      if (!file) return;
+      if (state.busy || !['image/jpeg','image/png','image/webp','image/avif'].includes(file.type) || file.size > 12 * 1024 * 1024 || !file.size) {
+        input.value = ''; showAlert(state.busy ? 'Aguarde a ação em andamento.' : 'Escolha uma foto JPG, PNG, WebP ou AVIF de até 12 MB.'); return;
+      }
+      const item = input.closest('[data-block-id]'), row = input.closest('[data-gallery-row]');
+      const project = state.project;
+      const image = project?.blocks.find(b => b.id === item.dataset.blockId)?.images?.[Number(row.dataset.galleryRow)];
+      if (!image) return;
+      state.busy = true; input.disabled = true; setSaveState('saving', 'Enviando foto…');
+      api.uploadMedia(file).then(result => {
+        if (!result?.ok) { showAlert(errorMessage(result || {})); setSaveState('error', 'Envio não concluído'); return; }
+        if (state.project !== project || !project.blocks.some(block => block.images?.includes(image))) return;
+        image.src = result.media.url;
+        renderBlocks(); renderPreview(); setDirty();
+        showAlert('Foto enviada. Salve o rascunho para manter a alteração.', 'success');
+      }).catch(() => { showAlert('Não foi possível enviar a foto.'); setSaveState('error', 'Envio não concluído'); })
+        .finally(() => { state.busy = false; input.disabled = false; input.value = ''; });
+      return;
+    }
     if (event.target.name === 'coverDecorative') {
       els.editor.elements.coverAlt.disabled = event.target.checked; if (event.target.checked) els.editor.elements.coverAlt.value = '';
       syncProjectFromForm(); renderCover(); renderPreview(); setDirty();
@@ -479,6 +520,7 @@
   $('[data-preview]').addEventListener('click', () => switchTab('preview'));
   $$('[data-add-block]').forEach((button) => button.addEventListener('click', () => addBlock(button.dataset.addBlock)));
   els.blockList.addEventListener('click', (event) => {
+    if (state.busy || !state.project) return;
     const item = event.target.closest('[data-block-id]'); if (!item) return;
     const index = state.project.blocks.findIndex((block) => block.id === item.dataset.blockId); if (index < 0) return;
     const galleryAction = event.target.closest('[data-gallery-action]');
