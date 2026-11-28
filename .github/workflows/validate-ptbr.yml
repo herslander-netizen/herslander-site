@@ -1,51 +1,19 @@
-name: Validar traducoes pt-BR
+name: Verificar portfolio publico
 on:
   pull_request:
-    paths:
-      - 'index.html'
-      - 'work/**/*.html'
-      - 'scripts/check_ptbr.py'
-      - 'scripts/check_brand_header.py'
-      - 'assets/css/brand-name.css'
-      - 'assets/css/ajustes.css'
-      - 'scripts/check_intro_spacing.py'
-      - 'assets/css/work-contrast.css'
-      - '.github/workflows/validate-ptbr.yml'
   push:
     branches: [main]
-    paths:
-      - 'index.html'
-      - 'work/**/*.html'
-      - 'scripts/check_ptbr.py'
-      - 'scripts/check_brand_header.py'
-      - 'assets/css/brand-name.css'
-      - 'assets/css/ajustes.css'
-      - 'scripts/check_intro_spacing.py'
-      - 'assets/css/work-contrast.css'
-      - '.github/workflows/validate-ptbr.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: ptbr-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  validar:
-    name: Revisao de textos do portfolio
+  verificar:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
-      - name: Baixar codigo
-        uses: actions/checkout@v4
-      - name: Preparar Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          python-version: '3.12'
-      - name: Validar textos em portugues
-        run: |
-          python scripts/check_ptbr.py
-          python scripts/check_brand_header.py
-          python scripts/check_intro_spacing.py
+          node-version: '22'
+      - run: node --test scripts/check_public_portfolio.mjs
