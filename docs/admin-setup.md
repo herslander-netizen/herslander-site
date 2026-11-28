@@ -101,6 +101,15 @@ Ou pelo terminal: `npx wrangler pages secret put ACCESS_AUD --project-name hersl
 
 **Não** crie `ADMIN_DEV_AUTH` em produção (ele seria ignorado de qualquer forma, mas não precisa existir).
 
+### 2.5.1 Evitar que dependências de desenvolvimento subam junto
+
+O `package.json` existe só para testes e para rodar localmente (`wrangler`). Como o site é publicado a partir da raiz (`pages_build_output_dir = "."`), o Pages tentaria rodar `npm install` e poderia enviar `node_modules` junto (o binário do `workerd` passa do limite de 25 MiB por arquivo). Antes do primeiro deploy:
+
+1. Em **Workers & Pages → seu projeto → Settings → Variables and Secrets**, adicione a variável de ambiente de build `SKIP_DEPENDENCY_INSTALL` com valor `1` (Produção e Prévia).
+2. Deixe o comando de build vazio.
+
+As pastas `docs/`, `migrations/`, `seeds/` e `tests/` também são servidas como arquivos estáticos; não contêm nada sensível, mas, se preferir escondê-las, mova o site para uma pasta de saída própria numa etapa futura.
+
 ### 2.6 Publicar e conferir
 
 1. Faça o deploy como o site já é publicado hoje (push na branch de produção). As *bindings* `DB` e
