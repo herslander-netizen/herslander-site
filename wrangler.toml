@@ -15,7 +15,7 @@ binding = "DB"
 database_name = "herslander-admin"
 # PLACEHOLDER: cole aqui o "Database ID" do D1 criado no painel (Workers & Pages → D1).
 # Para rodar localmente (`npm run dev`) este valor não precisa ser real.
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "6eb2e5c2-c604-4782-a4ab-c7460b4c7c15"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
