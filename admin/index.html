@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Painel de trabalhos — Herslander Jorge</title>
+  <link rel="preload" href="../assets/fonts/Geist-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/Geist-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="admin-skip" href="#editor">Pular para o editor</a>
+  <div class="admin-shell" data-admin-shell>
+    <header class="admin-topbar">
+      <a class="admin-brand" href="../" aria-label="Herslander Jorge — voltar ao site">
+        <span>Herslander Jorge</span><span aria-hidden="true">✱</span>
+      </a>
+      <div class="admin-topbar__meta">
+        <span class="admin-mode"><span aria-hidden="true"></span> Ambiente demonstrativo</span>
+        <span class="admin-save-state" data-save-state role="status" aria-live="polite">Tudo salvo</span>
+      </div>
+    </header>
+
+    <div class="admin-layout">
+      <aside class="admin-sidebar" aria-labelledby="projects-title">
+        <div class="admin-sidebar__head">
+          <div>
+            <p class="admin-eyebrow">Portfólio</p>
+            <h1 id="projects-title">Projetos</h1>
+          </div>
+          <button class="admin-icon-button" type="button" data-new-project aria-label="Criar projeto">+</button>
+        </div>
+        <label class="admin-search">
+          <span>Buscar projetos</span>
+          <input type="search" data-project-search placeholder="Título ou categoria" autocomplete="off">
+        </label>
+        <div class="admin-filter" role="group" aria-label="Filtrar projetos">
+          <button type="button" data-filter="all" aria-pressed="true">Todos</button>
+          <button type="button" data-filter="draft" aria-pressed="false">Rascunhos</button>
+          <button type="button" data-filter="published" aria-pressed="false">Publicados</button>
+        </div>
+        <div class="admin-list-state" data-list-state role="status" aria-live="polite">Carregando projetos…</div>
+        <ul class="admin-project-list" data-project-list aria-label="Projetos"></ul>
+      </aside>
+
+      <main class="admin-main" id="editor">
+        <div class="admin-empty" data-editor-empty hidden>
+          <span aria-hidden="true">✱</span>
+          <h2>Comece um novo trabalho</h2>
+          <p>Crie um rascunho, organize a narrativa em blocos e confira a prévia antes de solicitar a publicação.</p>
+          <button class="admin-button admin-button--primary" type="button" data-new-project>Criar projeto</button>
+        </div>
+
+        <form class="admin-editor" data-editor novalidate>
+          <div class="admin-editor__head">
+            <div>
+              <p class="admin-eyebrow" data-editor-kicker>Editar projeto</p>
+              <h2 data-editor-title>Sem título</h2>
+            </div>
+            <div class="admin-editor__actions">
+              <button class="admin-button admin-button--quiet" type="button" data-preview>Abrir prévia</button>
+              <button class="admin-button" type="submit" data-save>Salvar rascunho</button>
+              <button class="admin-button admin-button--primary" type="button" data-publish>Solicitar publicação</button>
+            </div>
+          </div>
+
+          <div class="admin-alert" data-alert role="alert" tabindex="-1" hidden></div>
+
+          <nav class="admin-tabs" aria-label="Seções do projeto">
+            <button type="button" data-tab="content" aria-selected="true" aria-controls="panel-content">Conteúdo</button>
+            <button type="button" data-tab="blocks" aria-selected="false" aria-controls="panel-blocks">Narrativa <span data-block-count>0</span></button>
+            <button type="button" data-tab="preview" aria-selected="false" aria-controls="panel-preview">Prévia</button>
+          </nav>
+
+          <section class="admin-panel" id="panel-content" data-panel="content" aria-label="Conteúdo do projeto">
+            <div class="admin-section-head">
+              <div><p class="admin-eyebrow">01 — Essencial</p><h3>Apresentação</h3></div>
+              <p>Informações usadas na capa e na página do trabalho.</p>
+            </div>
+
+            <div class="admin-form-grid">
+              <div class="admin-field admin-field--wide">
+                <label for="project-title">Título do projeto</label>
+                <input id="project-title" name="title" required maxlength="100" autocomplete="off" aria-describedby="error-title">
+                <p class="admin-field__error" id="error-title" data-error="title"></p>
+              </div>
+              <div class="admin-field">
+                <label for="project-slug">Endereço</label>
+                <div class="admin-prefix"><span aria-hidden="true">/work/</span><input id="project-slug" name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" autocomplete="off" aria-describedby="slug-help error-slug"></div>
+                <p class="admin-field__help" id="slug-help">Use letras minúsculas, números e hífens.</p>
+                <p class="admin-field__error" id="error-slug" data-error="slug"></p>
+              </div>
+              <div class="admin-field">
+                <label for="project-year">Ano</label>
+                <input id="project-year" name="year" type="number" min="2000" max="2100" inputmode="numeric" required aria-describedby="error-year">
+                <p class="admin-field__error" id="error-year" data-error="year"></p>
+              </div>
+              <div class="admin-field admin-field--wide">
+                <label for="project-summary">Resumo</label>
+                <textarea id="project-summary" name="summary" rows="4" maxlength="300" required aria-describedby="summary-count error-summary"></textarea>
+                <p class="admin-field__help" id="summary-count" data-summary-count>0 de 300 caracteres</p>
+                <p class="admin-field__error" id="error-summary" data-error="summary"></p>
+              </div>
+              <div class="admin-field admin-field--wide">
+                <label for="project-tags">Categorias</label>
+                <input id="project-tags" name="tags" placeholder="Identidade de marca, Direção de arte" autocomplete="off">
+                <p class="admin-field__help">Separe as categorias com vírgulas.</p>
+              </div>
+            </div>
+
+            <div class="admin-section-head admin-section-head--bordered">
+              <div><p class="admin-eyebrow">02 — Capa</p><h3>Imagem principal</h3></div>
+              <p>A imagem deve comunicar o projeto mesmo fora de contexto.</p>
+            </div>
+            <div class="admin-media-grid">
+              <div class="admin-cover-preview" data-cover-preview>
+                <span>Nenhuma imagem selecionada</span>
+              </div>
+              <div class="admin-cover-fields">
+                <div class="admin-field">
+                  <label for="cover-file">Pré-visualizar imagem</label>
+                  <input id="cover-file" name="coverFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif">
+                  <p class="admin-field__help">JPG, PNG, WebP ou AVIF, até 12 MB. Nesta demonstração o arquivo fica apenas nesta sessão.</p>
+                  <p class="admin-field__error" data-error="coverFile"></p>
+                </div>
+                <div class="admin-field">
+                  <label for="cover-src">Endereço da imagem</label>
+                  <input id="cover-src" name="coverSrc" type="text" autocomplete="off" aria-describedby="error-cover-src">
+                  <p class="admin-field__error" id="error-cover-src" data-error="cover.src"></p>
+                </div>
+                <div class="admin-field">
+                  <label for="cover-alt">Descrição da imagem</label>
+                  <input id="cover-alt" name="coverAlt" maxlength="180" autocomplete="off" aria-describedby="cover-alt-help error-cover-alt">
+                  <p class="admin-field__help" id="cover-alt-help">Descreva o que importa visualmente. Não repita o título.</p>
+                  <p class="admin-field__error" id="error-cover-alt" data-error="cover.alt"></p>
+                </div>
+                <label class="admin-check"><input type="checkbox" name="coverDecorative"> <span>Imagem apenas decorativa</span></label>
+              </div>
+            </div>
+          </section>
+
+          <section class="admin-panel" id="panel-blocks" data-panel="blocks" aria-label="Narrativa do projeto" hidden>
+            <div class="admin-section-head">
+              <div><p class="admin-eyebrow">03 — Narrativa</p><h3>Blocos do projeto</h3></div>
+              <p>Organize a história. Os botões de mover funcionam também pelo teclado.</p>
+            </div>
+            <div class="admin-add-block" role="group" aria-label="Adicionar bloco">
+              <button type="button" data-add-block="heading">+ Título</button>
+              <button type="button" data-add-block="paragraph">+ Texto</button>
+              <button type="button" data-add-block="image">+ Imagem</button>
+              <button type="button" data-add-block="gallery">+ Galeria</button>
+              <button type="button" data-add-block="embed">+ Vídeo</button>
+            </div>
+            <p class="admin-empty-blocks" data-empty-blocks hidden>O projeto ainda não tem blocos. Adicione um título, texto, imagem, galeria ou vídeo.</p>
+            <ol class="admin-block-list" data-block-list></ol>
+          </section>
+
+          <section class="admin-panel" id="panel-preview" data-panel="preview" aria-label="Prévia do projeto" hidden>
+            <div class="admin-preview-toolbar">
+              <div><p class="admin-eyebrow">Prévia local</p><h3>Como o projeto será lido</h3></div>
+              <div role="group" aria-label="Largura da prévia">
+                <button type="button" data-preview-size="wide" aria-pressed="true">Desktop</button>
+                <button type="button" data-preview-size="narrow" aria-pressed="false">Celular</button>
+              </div>
+            </div>
+            <article class="admin-preview" data-project-preview aria-live="polite"></article>
+          </section>
+        </form>
+      </main>
+    </div>
+  </div>
+
+  <dialog class="admin-dialog" data-publish-dialog aria-labelledby="publish-title">
+    <form method="dialog">
+      <p class="admin-eyebrow">Revisão necessária</p>
+      <h2 id="publish-title">Solicitar publicação?</h2>
+      <p>O projeto será validado e enviado para revisão. Esta ação não publica o conteúdo diretamente.</p>
+      <div class="admin-dialog__actions">
+        <button class="admin-button admin-button--quiet" value="cancel">Cancelar</button>
+        <button class="admin-button admin-button--primary" value="confirm">Enviar para revisão</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="block-template">
+    <li class="admin-block">
+      <div class="admin-block__head">
+        <div><span class="admin-block__number"></span><strong class="admin-block__label"></strong></div>
+        <div class="admin-block__actions">
+          <button type="button" data-move="up" aria-label="Mover bloco para cima">↑</button>
+          <button type="button" data-move="down" aria-label="Mover bloco para baixo">↓</button>
+          <button type="button" data-remove aria-label="Remover bloco">Remover</button>
+        </div>
+      </div>
+      <div class="admin-block__body"></div>
+    </li>
+  </template>
+
+  <script src="ui.js" defer></script>
+</body>
+</html>
