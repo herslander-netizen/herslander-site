@@ -49,9 +49,9 @@ export async function readJson(request, maxBytes = 512 * 1024) {
   if (buffer.byteLength > maxBytes) throw new HttpError(413, "PAYLOAD_TOO_LARGE", "O corpo da requisição excede o limite permitido.");
   if (buffer.byteLength === 0) return {};
   try {
-    return JSON.parse(new TextDecoder().decode(buffer));
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buffer));
   } catch {
-    throw new HttpError(400, "INVALID_JSON", "O JSON enviado é inválido.");
+    throw new HttpError(400, "INVALID_JSON", "O JSON enviado é inválido (ou não está em UTF-8).");
   }
 }
 

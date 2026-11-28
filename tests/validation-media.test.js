@@ -31,9 +31,13 @@ test("imagem decorativa dispensa descrição", () => {
 });
 
 test("URLs perigosas e limites são recusados", () => {
-  for (const url of ["javascript:alert(1)", "data:image/png;base64,AA", "http://inseguro.example.com/a.png", "//evil.example.com/x", "/api/admin/media/x\" onerror=1"]) {
+  for (const url of ["javascript:alert(1)", "data:image/png;base64,AA", "http://inseguro.example.com/a.png", "//evil.example.com/x", "/api/admin/media/x\" onerror=1", "/api/admin/media/../../admin/x", "/api/admin/media/x", "/api/admin/media/0123456789abcdef0123456789abcdef.png/../x", "/assets/../admin/x", "../assets/a/../../x", "/assets/%2e%2e/x"]) {
     assert.equal(isSafeMediaUrl(url), false, url);
   }
+  for (const url of ["/api/admin/media/0123456789abcdef0123456789abcdef.png", "/assets/img/capa.webp", "../assets/capa.jpg", "https://cdn.example.com/a.png"]) {
+    assert.equal(isSafeMediaUrl(url), true, url);
+  }
+  assert.equal(validateProject(sampleProject({ cover: { src: "/api/admin/media/../../admin/x", alt: "Capa" } })).fields["cover.src"] !== undefined, true);
   assert.equal(validateProject(sampleProject({ summary: "x".repeat(301) })).ok, false);
   assert.equal(validateProject(sampleProject({ blocks: [{ id: "e1", type: "embed", url: "javascript:alert(1)" }] })).fields["blocks.0.url"] !== undefined, true);
   assert.equal(validateProject(sampleProject({ blocks: [{ id: "s1", type: "script" }] })).ok, false);

@@ -1,6 +1,8 @@
 // Validação do projeto no servidor. Espelha as regras do cliente (admin/ui.js, validateProject)
 // e acrescenta checagens de tipo, limites de tamanho e URLs seguras. Mesmas chaves em `fields`.
 
+import { MEDIA_KEY_RE } from "./media.js";
+
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const PROJECT_ID_RE = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const BLOCK_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
@@ -13,7 +15,11 @@ const str = (value) => (typeof value === "string" ? value : "");
 export function isSafeMediaUrl(value) {
   const url = str(value).trim();
   if (!url || url.length > LIMITS.url || /[\s"'<>\\`]/.test(url)) return false;
-  return /^(https:\/\/[^/]|\.\.\/assets\/|\/assets\/|\/api\/admin\/media\/)/i.test(url);
+  const media = /^\/api\/admin\/media\/(.*)$/i.exec(url);
+  if (media) return MEDIA_KEY_RE.test(media[1]);
+  const asset = /^(?:\.\.\/|\/)assets\/(.*)$/i.exec(url);
+  if (asset) return !asset[1].split(/[/?#]/).some((part) => part === ".." || part === "." || /%2e|%2f/i.test(part));
+  return /^https:\/\/[^/]/i.test(url);
 }
 
 function checkImage(image, prefix, fields, { requireSrc }) {
