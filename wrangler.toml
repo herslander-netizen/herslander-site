@@ -1,0 +1,24 @@
+# Configuração do projeto Cloudflare Pages (site estático + Pages Functions em functions/).
+# Atenção: com este arquivo no repositório, ele passa a ser a fonte da verdade de bindings e
+# variáveis do projeto Pages (o painel só mostra, não edita). Ver docs/admin-setup.md.
+#
+# NÃO coloque segredos nem e-mails aqui (o repositório é público). ACCESS_TEAM_DOMAIN,
+# ACCESS_AUD e ADMIN_EMAILS são definidos como variáveis criptografadas (Secret) no painel
+# da Cloudflare ou com `npx wrangler pages secret put NOME`.
+
+name = "herslander-site"            # TROQUE pelo nome exato do projeto Pages, se for diferente
+pages_build_output_dir = "."
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "herslander-admin"
+# PLACEHOLDER: cole aqui o "Database ID" do D1 criado no painel (Workers & Pages → D1).
+# Para rodar localmente (`npm run dev`) este valor não precisa ser real.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA"
+# PLACEHOLDER: nome do bucket R2 criado no painel (R2 → Create bucket). Mantenha-o privado.
+bucket_name = "herslander-admin-media"
