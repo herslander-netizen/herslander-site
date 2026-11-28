@@ -134,6 +134,15 @@
       if (error) error.textContent = message;
       if (field && field.setAttribute) { field.setAttribute('aria-invalid', 'true'); first ||= field; }
     });
+    if (!first) {
+      const galleryError = Object.entries(fields).find(([name]) => /^blocks.d+.images.d+.(src|alt|caption)$/.test(name));
+      if (galleryError) {
+        const [,blockIndex,,imageIndex,fieldName] = galleryError[0].split('.');
+        const row = els.blockList.children[Number(blockIndex)]?.querySelectorAll('[data-gallery-row]')[Number(imageIndex)];
+        const input = row?.querySelector('[data-block-field=' + fieldName + ']');
+        if (input) { switchTab('blocks'); input.setAttribute('aria-invalid', 'true'); first = input; }
+      }
+    }
     first?.focus();
   }
 
@@ -251,11 +260,36 @@
     return wrap;
   }
 
-  function galleryToText(images = []) { return images.map((image) => [image.src, image.alt, image.caption || ''].join(' | ')).join('\n'); }
-  function textToGallery(text) {
-    return text.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => {
-      const [src = '', alt = '', caption = ''] = line.split('|').map((part) => part.trim()); return { src, alt, caption };
+  const galleryLimit = 50;
+  const emptyImage = () => ({ src: '', alt: '', caption: '' });
+
+  function galleryButton(label, action, index) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.textContent = label;
+    button.dataset.galleryAction = action; button.dataset.galleryIndex = String(index);
+    return button;
+  }
+
+  function renderGallery(block) {
+    const editor = document.createElement('div'); editor.className = 'admin-gallery';
+    block.images.forEach((image, index) => {
+      const row = document.createElement('fieldset');
+      row.className = 'admin-gallery__item'; row.dataset.galleryRow = String(index);
+      const legend = document.createElement('legend'); legend.textContent = 'Imagem ' + (index + 1);
+      const fields = document.createElement('div'); fields.className = 'admin-gallery__fields';
+      fields.append(makeField('Endereço da imagem', 'src', image.src), makeField('Descrição da imagem', 'alt', image.alt), makeField('Legenda (opcional)', 'caption', image.caption));
+      const decorative = makeField('Imagem apenas decorativa', 'decorative', '', { type: 'checkbox' });
+      decorative.querySelector('input').checked = Boolean(image.decorative);
+      fields.append(decorative);
+      const actions = document.createElement('div'); actions.className = 'admin-gallery__actions';
+      const up = galleryButton('Subir', 'up', index); up.disabled = index === 0;
+      const down = galleryButton('Descer', 'down', index); down.disabled = index === block.images.length - 1;
+      const remove = galleryButton('Remover imagem', 'remove', index); remove.disabled = false;
+      actions.append(up, down, remove); row.append(legend, fields, actions); editor.append(row);
     });
+    const add = galleryButton('+ Adicionar imagem', 'add', block.images.length);
+    add.disabled = block.images.length >= galleryLimit; editor.append(add);
+    return editor;
   }
 
   function renderBlocks() {
@@ -273,7 +307,7 @@
       } else if (block.type === 'image') {
         body.append(makeField('Endereço da imagem', 'src', block.src), makeField('Descrição', 'alt', block.alt), makeField('Legenda (opcional)', 'caption', block.caption || '', { wide: true }));
       } else if (block.type === 'gallery') {
-        body.append(makeField('Imagens da galeria', 'images', galleryToText(block.images), { textarea: true, wide: true, rows: 6, help: 'Uma imagem por linha: endereço | descrição | legenda opcional' }));
+        body.append(renderGallery(block));
       } else if (block.type === 'embed') {
         body.append(makeField('Endereço do vídeo', 'url', block.url, { type: 'url' }), makeField('Título acessível', 'title', block.title || ''));
       }
@@ -284,7 +318,18 @@
   function syncBlock(item) {
     const block = state.project.blocks.find((candidate) => candidate.id === item.dataset.blockId);
     if (!block) return;
-    $$('[data-block-field]', item).forEach((field) => {
+    if (block.type === 'gallery') {
+      $('[data-gallery-row]', item).forEach((row, index) => {
+        const image = block.images[index];
+        if (!image) return;
+        for (const name of ['src', 'alt', 'caption']) {
+          image[name] = $('[data-block-field=' + name + ']', row).value;
+        }
+        image.decorative = $('[data-block-field=decorative]', row).checked;
+      });
+      return;
+    }
+    $('[data-block-field]', item).forEach((field) => {
       if (field.dataset.blockField === 'level') block.level = Number(field.value);
       else if (field.dataset.blockField === 'images') block.images = textToGallery(field.value);
       else block[field.dataset.blockField] = field.value;
@@ -436,6 +481,35 @@
   els.blockList.addEventListener('click', (event) => {
     const item = event.target.closest('[data-block-id]'); if (!item) return;
     const index = state.project.blocks.findIndex((block) => block.id === item.dataset.blockId); if (index < 0) return;
+    const galleryAction = event.target.closest('[data-gallery-action]');
+    if (galleryAction) {
+      const gallery = state.project.blocks[index];
+      if (gallery.type !== 'gallery') return;
+      const images = gallery.images;
+      const position = Number(galleryAction.dataset.galleryIndex);
+      let focusIndex = position;
+      switch (galleryAction.dataset.galleryAction) {
+        case 'add':
+          if (images.length >= galleryLimit) return;
+          focusIndex = images.length; images.push(emptyImage()); break;
+        case 'remove':
+          if (!images[position]) return;
+          images.splice(position, 1); focusIndex = Math.min(position, images.length - 1); break;
+        case 'up':
+          if (position <= 0 || !images[position]) return;
+          focusIndex = position - 1;
+          [images[position], images[focusIndex]] = [images[focusIndex], images[position]]; break;
+        case 'down':
+          if (position < 0 || !images[position + 1]) return;
+          focusIndex = position + 1;
+          [images[position], images[focusIndex]] = [images[focusIndex], images[position]]; break;
+        default: return;
+      }
+      renderBlocks(); renderPreview(); setDirty();
+      const edited = els.blockList.children[index];
+      (edited?.querySelector('[data-gallery-row="' + focusIndex + '"] input') || edited?.querySelector('[data-gallery-action=add]'))?.focus();
+      return;
+    }
     if (event.target.closest('[data-remove]')) state.project.blocks.splice(index, 1);
     else if (event.target.closest('[data-move=up]') && index > 0) [state.project.blocks[index - 1], state.project.blocks[index]] = [state.project.blocks[index], state.project.blocks[index - 1]];
     else if (event.target.closest('[data-move=down]') && index < state.project.blocks.length - 1) [state.project.blocks[index + 1], state.project.blocks[index]] = [state.project.blocks[index], state.project.blocks[index + 1]];
