@@ -18,7 +18,10 @@ export async function validateImage(file) {
   if (!file || typeof file !== "object" || typeof file.arrayBuffer !== "function") {
     throw new HttpError(422, "VALIDATION_ERROR", "Selecione uma imagem.", { coverFile: "Selecione uma imagem." });
   }
-  if (file.size <= 0 || file.size > MAX_MEDIA_BYTES) {
+  if (file.size <= 0) {
+    throw new HttpError(422, "VALIDATION_ERROR", "O arquivo está vazio.", { coverFile: "O arquivo está vazio." });
+  }
+  if (file.size > MAX_MEDIA_BYTES) {
     throw new HttpError(413, "VALIDATION_ERROR", "A imagem deve ter no máximo 12 MB.", { coverFile: "A imagem deve ter no máximo 12 MB." });
   }
   const sniffed = sniffImageType(new Uint8Array(await file.slice(0, 32).arrayBuffer()));
@@ -34,6 +37,7 @@ export function safeFilename(name) {
   return basename
     .normalize("NFKD")
     .replace(/[^a-zA-Z0-9._-]+/g, "-")
+    .replace(/\.{2,}/g, ".")
     .replace(/^[.-]+|[.-]+$/g, "")
     .slice(0, 120) || "imagem";
 }

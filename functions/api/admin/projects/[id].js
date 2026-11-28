@@ -21,6 +21,9 @@ export async function onRequestPut(context) {
   try {
     const id = projectId(context);
     const body = await readJson(context.request);
+    if (body.project && body.project.id !== undefined && body.project.id !== id) {
+      throw new HttpError(422, "VALIDATION_ERROR", "Revise os campos indicados.", { id: "O identificador do projeto não corresponde ao endereço." });
+    }
     const version = body.version === undefined || body.version === null ? undefined : Number(body.version);
     const project = await saveDraft(context.env.PORTFOLIO_DB, id, body.project, version, context.data.admin.email);
     return json({ ok: true, project, message: "Rascunho salvo." });

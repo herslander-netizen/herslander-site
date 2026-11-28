@@ -1,14 +1,7 @@
 // Fluxo de ponta a ponta pelas rotas reais (middleware + handlers), com D1 em SQLite e R2 em memória.
 import test from "node:test";
 import assert from "node:assert/strict";
-import * as apiGuard from "../../functions/api/admin/_middleware.js";
-import * as pageGuard from "../../functions/admin/_middleware.js";
-import * as projectsIndex from "../../functions/api/admin/projects/index.js";
-import * as projectById from "../../functions/api/admin/projects/[id].js";
-import * as requestPub from "../../functions/api/admin/projects/[id]/request-publication.js";
-import * as mediaIndex from "../../functions/api/admin/media/index.js";
-import * as mediaById from "../../functions/api/admin/media/[id].js";
-import * as session from "../../functions/api/admin/session.js";
+import { createApp as app } from "./helpers/app.js";
 import { clearJwksCache } from "../../functions/_lib/access-jwt.js";
 import { createAccessIssuer, createD1, createR2 } from "./helpers/fakes.js";
 
@@ -16,34 +9,6 @@ const ORIGIN = "https://herslander.com";
 const issuer = await createAccessIssuer();
 globalThis.fetch = issuer.fetchImpl; // o middleware busca o JWKS com o fetch global
 
-const routes = [
-  [/^\/api\/admin\/session$/, session, {}],
-  [/^\/api\/admin\/projects$/, projectsIndex, {}],
-  [/^\/api\/admin\/projects\/([^/]+)\/request-publication$/, requestPub, { id: 1 }],
-  [/^\/api\/admin\/projects\/([^/]+)$/, projectById, { id: 1 }],
-  [/^\/api\/admin\/media$/, mediaIndex, {}],
-  [/^\/api\/admin\/media\/([^/]+)$/, mediaById, { id: 1 }],
-];
-
-function app(env) {
-  return async (request) => {
-    const { pathname } = new URL(request.url);
-    const data = {};
-    if (pathname.startsWith("/admin")) {
-      return pageGuard.onRequest({ request, env, data, params: {}, next: async () => new Response("<h1>painel</h1>", { headers: { "content-type": "text/html" } }) });
-    }
-    for (const [pattern, mod, names] of routes) {
-      const match = pathname.match(pattern);
-      if (!match) continue;
-      const params = Object.fromEntries(Object.entries(names).map(([name, index]) => [name, decodeURIComponent(match[index])]));
-      const method = request.method[0] + request.method.slice(1).toLowerCase();
-      const handler = mod[`onRequest${method}`];
-      const next = async () => (handler ? handler({ request, env, data, params }) : new Response(null, { status: 405 }));
-      return apiGuard.onRequest({ request, env, data, params, next });
-    }
-    return new Response("not found", { status: 404 });
-  };
-}
 
 async function setup() {
   clearJwksCache();
