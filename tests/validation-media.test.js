@@ -57,3 +57,34 @@ test("chave de mídia aleatória e no formato esperado", () => {
   assert.notEqual(a, b);
   assert.ok(a.endsWith(".png"));
 });
+
+test("URL de mídia com traversal ou chave fora do formato é recusada", () => {
+  for (const url of [
+    "/api/admin/media/../../admin/x",
+    "/api/admin/media/..%2F..%2Fadmin%2Fx",
+    "/api/admin/media/0123456789abcdef0123456789abcdef.png/../x",
+    "/api/admin/media/0123456789abcdef0123456789abcdef.svg",
+    "/api/admin/media/",
+    "/assets/../admin/x",
+    "/assets/a/../../admin",
+    "../assets/./x.webp",
+    "/assets/%2e%2e/x",
+    "/assets/x.webp?y=1#a",
+    "/assets/x.webp?a?b",
+    "/assets/",
+  ]) {
+    assert.equal(isSafeMediaUrl(url), false, url);
+  }
+  for (const url of [
+    "/api/admin/media/0123456789abcdef0123456789abcdef.png",
+    "/assets/projetos/capa-1.webp",
+    "../assets/x.webp",
+    "/assets/img/icon-herslander-192.png?v=20261116",
+    "https://cdn.example.com/a.png?w=800",
+  ]) {
+    assert.equal(isSafeMediaUrl(url), true, url);
+  }
+  const result = validateProject(sampleProject({ cover: { src: "/api/admin/media/../../admin/x", alt: "Capa" } }));
+  assert.equal(result.ok, false);
+  assert.ok(result.fields["cover.src"]);
+});

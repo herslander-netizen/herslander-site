@@ -1,6 +1,8 @@
 // Validação do projeto no servidor. Espelha as regras do cliente (admin/ui.js, validateProject)
 // e acrescenta checagens de tipo, limites de tamanho e URLs seguras. Mesmas chaves em `fields`.
 
+import { MEDIA_KEY_RE } from "./media.js";
+
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const PROJECT_ID_RE = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const BLOCK_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
@@ -9,11 +11,33 @@ const LIMITS = { title: 160, slug: 120, summary: 300, tag: 60, tags: 20, blocks:
 
 const str = (value) => (typeof value === "string" ? value : "");
 
-/** Mesmos prefixos aceitos por safeMediaUrl no ui.js, mas só https para endereços externos. */
+const MEDIA_PREFIX = "/api/admin/media/";
+const ASSET_PREFIXES = ["/assets/", "../assets/"];
+const ASSET_SEGMENT_RE = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
+const ASSET_QUERY_RE = /^[A-Za-z0-9_.=&-]{1,100}$/; // cache-busting simples, ex.: ?v=20261116
+
+/**
+ * Mesmos prefixos aceitos por safeMediaUrl no ui.js, mas só https para endereços externos.
+ * Caminhos locais são estritos: mídia do painel precisa ser exatamente uma chave gerada pelo
+ * upload (MEDIA_KEY_RE) e /assets/ não aceita "..", ".", "%" codificado nem fragmento; query só no formato simples ?v=...
+ */
 export function isSafeMediaUrl(value) {
   const url = str(value).trim();
   if (!url || url.length > LIMITS.url || /[\s"'<>\\`]/.test(url)) return false;
-  return /^(https:\/\/[^/]|\.\.\/assets\/|\/assets\/|\/api\/admin\/media\/)/i.test(url);
+  if (/^https:\/\/[^/]/i.test(url)) {
+    try {
+      return new URL(url).protocol === "https:";
+    } catch {
+      return false;
+    }
+  }
+  if (url.startsWith(MEDIA_PREFIX)) return MEDIA_KEY_RE.test(url.slice(MEDIA_PREFIX.length));
+  const prefix = ASSET_PREFIXES.find((candidate) => url.startsWith(candidate));
+  if (!prefix) return false;
+  const [path, query, ...rest] = url.slice(prefix.length).split("?");
+  if (rest.length || (query !== undefined && !ASSET_QUERY_RE.test(query))) return false;
+  const segments = path.split("/");
+  return segments.every((segment) => ASSET_SEGMENT_RE.test(segment) && !/^\.+$/.test(segment));
 }
 
 function checkImage(image, prefix, fields, { requireSrc }) {
