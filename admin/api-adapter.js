@@ -1,10 +1,30 @@
 // Adaptador real do painel: liga o ui.js à API /api/admin/* (Cloudflare Pages Functions).
-// Com ?demo=1 na URL não define nada, e o ui.js usa o adaptador de demonstração dele.
 (() => {
   'use strict';
-  if (new URLSearchParams(window.location.search).get('demo') === '1') return;
 
   const BASE = '/api/admin';
+  const IMAGE_LIMIT = 300000;
+  async function preparePhoto(file) {
+    if (!file || file.size > 15_000_000 || !/^image\/(jpeg|png|webp|avif)$/.test(file.type)) throw new Error('Escolha uma foto JPEG, PNG, WebP ou AVIF de até 15 MB.');
+    const bitmap = await createImageBitmap(file);
+    try {
+      const canvas = document.createElement('canvas');
+      const ratio = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+      for (const scale of [1, 0.8, 0.6, 0.45, 0.3]) {
+        canvas.width = Math.max(1, Math.round(bitmap.width * ratio * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * ratio * scale));
+        const ctx = canvas.getContext('2d', { alpha: false });
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        for (const quality of [0.86, 0.7, 0.54]) {
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+          if (blob && blob.type === 'image/jpeg' && blob.size <= IMAGE_LIMIT) return blob;
+        }
+      }
+      throw new Error('Não foi possível compactar a foto para 300 KB.');
+    } finally { bitmap.close(); }
+  }
   const SESSION_EXPIRED = { ok: false, code: 'UNAUTHORIZED', message: 'Sua sessão expirou. Recarregue a página para entrar novamente.' };
   const NETWORK_ERROR = { ok: false, code: 'NETWORK_ERROR', message: 'Não foi possível falar com o servidor. Verifique a conexão e tente novamente.' };
 
@@ -72,9 +92,10 @@
       return request(projectPath(project.id), { method: 'PUT', json: project });
     },
     requestPublication(id) { return request(`${projectPath(id)}/publication-requests`, { method: 'POST', json: {} }); },
-    uploadMedia(file) {
+    async uploadMedia(file) {
       const form = new FormData();
-      form.append('file', file, file && file.name ? file.name : 'imagem');
+      try { form.append('file', await preparePhoto(file), 'foto.jpg'); }
+      catch (error) { return { ok: false, code: 'IMAGE_PREPARATION', message: error.message || 'Não foi possível processar a foto.' }; }
       return request('/media', { method: 'POST', body: form });
     }
   };

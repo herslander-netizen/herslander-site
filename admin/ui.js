@@ -377,6 +377,11 @@
     try {
       const result = await api.requestPublication(state.project.id);
       if (!result.ok) { showFieldErrors(result.fields); showAlert(errorMessage(result)); setSaveState('error', 'Solicitação não enviada'); return; }
+      if (result.project) {
+        state.project = clone(result.project);
+        state.projects = state.projects.map(project => project.id === state.project.id ? clone(state.project) : project);
+        renderList(); populateEditor();
+      }
       showAlert(result.message || 'Projeto enviado para revisão.', 'success'); setSaveState('saved', 'Solicitação enviada');
     } catch (_error) { showAlert('Não foi possível enviar a solicitação. Tente novamente.'); setSaveState('error', 'Solicitação não enviada'); }
     finally { state.busy = false; $('[data-publish]').disabled = false; }

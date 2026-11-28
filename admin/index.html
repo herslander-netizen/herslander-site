@@ -13,10 +13,11 @@
   <a class="admin-skip" href="#editor">Pular para o editor</a>
   <div class="admin-shell" data-admin-shell>
     <header class="admin-topbar">
-      <a class="admin-brand" href="../" aria-label="Herslander Jorge — voltar ao site">
+      <a class="admin-brand" href="https://herslander.com/" aria-label="Herslander Jorge — voltar ao site">
         <span>Herslander Jorge</span><span aria-hidden="true">✱</span>
       </a>
       <div class="admin-topbar__meta">
+        <form method="post" action="/api/admin/auth/logout"><button type="submit">Sair</button></form>
         <span class="admin-mode"><span aria-hidden="true"></span> Ambiente demonstrativo</span>
         <span class="admin-save-state" data-save-state role="status" aria-live="polite">Tudo salvo</span>
       </div>
