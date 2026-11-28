@@ -87,7 +87,7 @@
   const safeMediaUrl = (value) => {
     const url = String(value || '').trim();
     if (!url) return '';
-    if (/^(blob:|https?:\/\/|\.\.\/assets\/|\/assets\/)/i.test(url)) return url;
+    if (/^(blob:|https?:\/\/|\.\.\/assets\/|\/assets\/|\/api\/admin\/media\/)/i.test(url)) return url;
     return '';
   };
 
@@ -417,6 +417,16 @@
     if (!file) return;
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type)) { error.textContent = 'Escolha uma imagem JPG, PNG, WebP ou AVIF.'; event.target.value = ''; return; }
     if (file.size > 12 * 1024 * 1024) { error.textContent = 'A imagem deve ter no máximo 12 MB.'; event.target.value = ''; return; }
+    if (typeof api.uploadMedia === 'function') {
+      error.textContent = 'Enviando imagem…'; event.target.disabled = true;
+      api.uploadMedia(file).then((result) => {
+        if (!result || !result.ok) { error.textContent = errorMessage(result || {}); return; }
+        error.textContent = ''; els.editor.elements.coverSrc.value = result.media.url;
+        syncProjectFromForm(); renderCover(); renderPreview(); setDirty();
+      }).catch(() => { error.textContent = 'Não foi possível enviar a imagem. Tente novamente.'; })
+        .finally(() => { event.target.disabled = false; event.target.value = ''; });
+      return;
+    }
     if (state.objectUrl) URL.revokeObjectURL(state.objectUrl); state.objectUrl = URL.createObjectURL(file);
     els.editor.elements.coverSrc.value = state.objectUrl; syncProjectFromForm(); renderCover(); renderPreview(); setDirty();
   });
