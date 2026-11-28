@@ -16,3 +16,7 @@ dist/
 
 .DS_Store
 Thumbs.db
+
+# Estado local do Wrangler (D1/R2 simulados)
+.wrangler/
+.dev.vars

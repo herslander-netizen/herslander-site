@@ -1,0 +1,10 @@
+{
+  "name": "herslander-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:backend": "node --test --test-reporter=spec tests/backend/",
+    "db:migrate:local": "npx --yes wrangler@4 d1 migrations apply PORTFOLIO_DB --local -c dev/wrangler.local.toml --persist-to .wrangler/state",
+    "dev": "npx --yes wrangler@4 pages dev . --port 8788 --ip 127.0.0.1 --persist-to .wrangler/state --d1 PORTFOLIO_DB=local-portfolio --r2 PORTFOLIO_MEDIA --binding ADMIN_EMAILS=admin@example.com --binding DEV_ADMIN_EMAIL=admin@example.com --compatibility-date 2025-11-01"
+  }
+}

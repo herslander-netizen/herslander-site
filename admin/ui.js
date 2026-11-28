@@ -87,7 +87,7 @@
   const safeMediaUrl = (value) => {
     const url = String(value || '').trim();
     if (!url) return '';
-    if (/^(blob:|https?:\/\/|\.\.\/assets\/|\/assets\/)/i.test(url)) return url;
+    if (/^(blob:|https?:\/\/|\.\.\/assets\/|\/assets\/|\/api\/admin\/media\/)/i.test(url)) return url;
     return '';
   };
 
@@ -419,6 +419,16 @@
     if (file.size > 12 * 1024 * 1024) { error.textContent = 'A imagem deve ter no máximo 12 MB.'; event.target.value = ''; return; }
     if (state.objectUrl) URL.revokeObjectURL(state.objectUrl); state.objectUrl = URL.createObjectURL(file);
     els.editor.elements.coverSrc.value = state.objectUrl; syncProjectFromForm(); renderCover(); renderPreview(); setDirty();
+    if (typeof api.uploadMedia !== 'function') return;
+    // Com a API real, envia já a imagem e troca a prévia local pelo endereço definitivo.
+    const input = event.target; const localUrl = state.objectUrl;
+    input.disabled = true; setSaveState('saving', 'Enviando imagem…');
+    api.uploadMedia(file, els.editor.elements.coverAlt.value.trim()).then((result) => {
+      if (!result.ok) { error.textContent = (result.fields && result.fields.coverFile) || errorMessage(result); if (els.editor.elements.coverSrc.value === localUrl) els.editor.elements.coverSrc.value = ''; }
+      else if (els.editor.elements.coverSrc.value === localUrl) els.editor.elements.coverSrc.value = result.url;
+      syncProjectFromForm(); renderCover(); renderPreview(); setDirty();
+    }).catch(() => { error.textContent = 'Não foi possível enviar a imagem. Tente novamente.'; setSaveState('error', 'Erro ao enviar'); })
+      .finally(() => { input.disabled = false; input.value = ''; });
   });
   $$('[data-tab]').forEach((button) => button.addEventListener('click', () => switchTab(button.dataset.tab)));
   $('[data-preview]').addEventListener('click', () => switchTab('preview'));

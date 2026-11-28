@@ -1,0 +1,10 @@
+# Só para desenvolvimento local (não é lido pelo Cloudflare Pages, que usa apenas um wrangler.toml na raiz).
+# Usado por `npm run db:migrate:local` para aplicar a migração no banco D1 simulado de `npm run dev`.
+name = "herslander-admin-local"
+compatibility_date = "2025-11-01"
+
+[[d1_databases]]
+binding = "PORTFOLIO_DB"
+database_name = "portfolio-admin-local"
+database_id = "local-portfolio"
+migrations_dir = "../migrations"
