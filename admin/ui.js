@@ -87,7 +87,7 @@
   const safeMediaUrl = (value) => {
     const url = String(value || '').trim();
     if (!url) return '';
-    if (/^(blob:|https?:\/\/|\.\.\/assets\/|\/assets\/)/i.test(url)) return url;
+    if (/^(blob:|https?:\/\/|\.\.\/assets\/|\/assets\/|\/api\/admin\/media\/)/i.test(url)) return url;
     return '';
   };
 
